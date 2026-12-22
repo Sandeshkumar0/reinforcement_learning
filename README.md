@@ -1,4 +1,6 @@
-# Cooperative Reinforcement Learning: Zombie Survival
+# Cooperative Reinforcement Learning for Zombie Survival
+
+A Python simulation for training and evaluating cooperative policies with Gymnasium and Stable-Baselines3.
 
 A reproducible multi-agent reinforcement-learning environment where human agents learn to escape and reusable bomber agents learn to protect them. Zombies use deterministic A* pursuit and configurable attacks; they are part of the environment rather than trained policies.
 
