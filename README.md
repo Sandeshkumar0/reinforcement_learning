@@ -51,11 +51,21 @@ reinforcement_learning/
 └── main.py        command-line entry point
 ```
 
+## Demo and current results
+
+Run `python main.py --play` after setup for a random-action demonstration; this mode does not train or load a policy. To show learned behavior, train compatible models and use `--evaluate-combined --render` as documented below. There is no hosted browser demo or committed gameplay screenshot yet.
+
+The [verification report](logs/smoke_v2/REPORT.md) records a 1,024-step-per-agent smoke run and a fixed-seed random baseline. Results are mixed: the short-trained pair did not improve zombie damage and made more invalid explosion attempts. Evaluate longer training on held-out seeds before making performance claims.
+
+When adding a screenshot or recording, state whether it uses random actions or a saved policy, and include its configuration and checkpoint. Smoke checkpoints are generated locally by `python -m rl.verify_training`; they are ignored by Git and must be regenerated on a fresh clone.
+
 ## Quick start
 
 The smallest useful validation is:
 
 ```bash
+git clone https://github.com/Sandeshkumar0/reinforcement_learning.git
+cd reinforcement_learning
 python -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
