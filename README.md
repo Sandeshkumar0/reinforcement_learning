@@ -1,24 +1,54 @@
-# Reinforcement-learning zombie survival
+# Cooperative Reinforcement Learning for Zombie Survival
 
-A Python simulation for exploring cooperative reinforcement learning. Humans learn to escape and avoid attacks, while reusable bombers learn when to damage zombies threatening them. Zombies use rule-based A* pursuit and configurable attacks.
+A Python simulation for training and evaluating cooperative policies with Gymnasium and Stable-Baselines3.
 
-The project separates simulation rules, observations, reward attribution, training, and evaluation so the behavior can be tested before running long training jobs. The included short-run comparison is integration evidence, not a claim of reliably trained policies.
+A reproducible multi-agent reinforcement-learning environment where human agents learn to escape and reusable bomber agents learn to protect them. Zombies use deterministic A* pursuit and configurable attacks; they are part of the environment rather than trained policies.
 
-## Features and stack
+The repository focuses on the engineering around trustworthy RL experiments: deterministic resets, stable observation schemas, immutable combat events, explicit reward attribution, checkpoint compatibility, policy-vs-baseline evaluation, and regression tests that exercise real PPO updates.
 
-- Configurable health, attack ranges, cooldowns, and same-step bomber rescues.
-- PPO training for humans and bombers, with a frozen human policy during bomber training.
-- Event-based rewards, fixed-size observations, seeded evaluation, and checkpoint resume.
-- A Pygame view of health, threats, explosions, and cooldowns.
-- Python, Gymnasium, Stable-Baselines3/PyTorch, NumPy, Pygame, and pytest.
+## System overview
+
+```mermaid
+flowchart LR
+    Config[JSON configuration] --> Engine[Deterministic game engine]
+    Engine --> HumanEnv[Human Gymnasium environment]
+    Engine --> BomberEnv[Bomber Gymnasium environment]
+    HumanEnv --> HumanPPO[Human PPO policy]
+    HumanPPO --> Frozen[Deterministic frozen human policy]
+    Frozen --> BomberEnv
+    BomberEnv --> BomberPPO[Bomber PPO policy]
+    HumanPPO --> Eval[Seeded evaluation]
+    BomberPPO --> Eval
+    Eval --> CSV[CSV metrics and plots]
+```
+
+Training is intentionally staged. Humans first learn navigation and survival; bombers then train against a frozen human policy so the protection objective does not move underneath them.
+
+## Engineering highlights
+
+- Gymnasium-compatible human and bomber environments
+- Stable-Baselines3 PPO training, checkpointing, and resume support
+- Curriculum-based human training followed by cooperative bomber training
+- A* zombie pursuit plus an obstacle-aware deterministic fallback controller
+- Versioned, fixed-size normalized observation schema
+- Event-based reward attribution for damage, kills, escapes, and deaths
+- Seeded policy-vs-random comparisons using identical episode scenarios
+- Headless training and evaluation with optional Pygame rendering
+- CSV/TensorBoard logging and result plotting
+- Deterministic tests covering environment rules and short real PPO updates
+
+## Repository layout
 
 ```text
-game/       Simulation, combat, pathfinding, controllers, and environments
-rl/         Rewards, PPO training, checkpointing, and evaluation
-ui/         Pygame rendering
-tests/      Deterministic regressions and short PPO integration checks
-configs/    Example combat and reward settings
-logs/       Evaluation results and verification reports
+reinforcement_learning/
+├── configs/       engine and reward configurations
+├── game/          deterministic simulation, entities, maps, and combat
+├── rl/            environments, policies, training, evaluation, plotting
+├── tests/         environment and PPO integration regression tests
+├── ui/            optional Pygame rendering
+├── logs/          reproducible smoke-run reports and evaluation output
+├── models/        checkpoints and metadata sidecars
+└── main.py        command-line entry point
 ```
 
 ## Demo and current results
@@ -29,7 +59,9 @@ The [verification report](logs/smoke_v2/REPORT.md) records a 1,024-step-per-agen
 
 When adding a screenshot or recording, state whether it uses random actions or a saved policy, and include its configuration and checkpoint. Smoke checkpoints are generated locally by `python -m rl.verify_training`; they are ignored by Git and must be regenerated on a fresh clone.
 
-## Setup
+## Quick start
+
+The smallest useful validation is:
 
 ```bash
 git clone https://github.com/Sandeshkumar0/reinforcement_learning.git
@@ -38,9 +70,34 @@ python -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 python -m pytest -q
+python -m rl.verify_training --timesteps 1024 --episodes 10
+```
+
+This confirms the simulation, Gymnasium environments, PPO training path, checkpoint loading, and seeded comparison pipeline. It is an integration check, not evidence that a policy has converged.
+
+## Setup
+
+```bash
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python -m pytest -q
 ```
 
 Use `venv/bin/python` instead of `python` if the environment is not activated. Rendering requires a display and Pygame; training and default evaluation are headless. TensorBoard logging is enabled when TensorBoard is installed (`pip install tensorboard`); CSV logging always works.
+
+### New contributor checklist
+
+Run the shortest validation before starting a long training job:
+
+```bash
+python -m pytest -q
+python -m rl.verify_training --timesteps 1024 --episodes 10
+```
+
+The test suite checks the deterministic game rules and short PPO updates. The verification command checks checkpoint loading, seeded policy-versus-baseline evaluation, and the end-to-end training path. Both commands are intended to run headlessly; a CPU-only machine is sufficient, but a full training run can take substantially longer than this smoke test.
+
+Generated checkpoints are written below `models/`, while verification logs and comparison output are written below `logs/`. Treat the smoke result as integration evidence only: it confirms that the pipeline runs, not that the learned policy has converged or is production-ready.
 
 ## Train humans, then bombers
 
